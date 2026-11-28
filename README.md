@@ -2,16 +2,29 @@
 
 **Notenverwaltung für Studierende und Prüfungsamt: Flask-Web-App mit REST-API**
 
+[![Supply Chain](https://github.com/ImVage/GradeTrack/actions/workflows/supply-chain.yml/badge.svg?branch=main)](https://github.com/ImVage/GradeTrack/actions/workflows/supply-chain.yml)
+[![Code Security](https://github.com/ImVage/GradeTrack/actions/workflows/code-security.yml/badge.svg?branch=main)](https://github.com/ImVage/GradeTrack/actions/workflows/code-security.yml)
+[![Dynamictest](https://github.com/ImVage/GradeTrack/actions/workflows/dynamictest.yml/badge.svg?branch=main)](https://github.com/ImVage/GradeTrack/actions/workflows/dynamictest.yml)
+[![Dynamicscan](https://github.com/ImVage/GradeTrack/actions/workflows/dynamicscan.yml/badge.svg?branch=main)](https://github.com/ImVage/GradeTrack/actions/workflows/dynamicscan.yml)
+![Python 3.14](https://img.shields.io/badge/python-3.14-3776AB?logo=python&logoColor=white)
+![Docker](https://img.shields.io/badge/container-docker-2496ED?logo=docker&logoColor=white)
+[![pre-commit](https://img.shields.io/badge/pre--commit-enabled-FAB040?logo=pre-commit&logoColor=white)](.pre-commit-config.yaml)
+[![Dependabot](https://img.shields.io/badge/dependabot-enabled-025E8C?logo=dependabot&logoColor=white)](.github/dependabot.yml)
+
 GradeTrack ist das Basisprogramm unserer Prüfungsleistung im Modul *Security by Design*. Studierende tragen ihre Prüfungsnoten ein, das Prüfungsamt bestätigt sie
 offiziell. An dieser App zeigen wir, wie Build, Tests, Betrieb und weitere
 DevSecOps-Maßnahmen sinnvoll eingerichtet und begründet werden.
 
 **Team:** Tobias Gehrke, Pavel Kullmann, Anastasia Rotermel
 
+> [!IMPORTANT]
+> **Vertiefungen:** Code Security und Dynamisches Testing. Kriterien, Umsetzung, Nachweise und
+> Restrisiken aller fünf Felder stehen im [Schutzkonzept](docs/schutzkonzept.md).
+
 > [!WARNING]
-> Die Ausgangsversion (Tag `baseline-vulnerable`, Branch `vulnerable`) enthält **absichtlich
-> Schwachstellen**
-> Sie dient als Angriffsfläche für unsere Positivtests. Nur `main` wird abgesichert.
+> Die Ausgangsversion (Tag `baseline-vulnerable`, Branch `vulnerable`) und die Positivtest-Branches
+> `test/…` enthalten **absichtlich Schwachstellen** und werden nie gemergt. Abgesichert ist
+> nur `main`.
 
 ## Inhalt
 
@@ -19,10 +32,9 @@ DevSecOps-Maßnahmen sinnvoll eingerichtet und begründet werden.
 - [Rollen](#rollen)
 - [Aufbau](#aufbau)
 - [Seiten und Endpunkte](#seiten-und-endpunkte)
+- [Sicherheit](#sicherheit)
 - [Schnellstart](#schnellstart)
 - [Projektstruktur](#projektstruktur)
-- [Mitarbeiten](#mitarbeiten)
-- [Prüfungsleistung: Stand](#prüfungsleistung-stand)
 
 ---
 
@@ -33,7 +45,7 @@ DevSecOps-Maßnahmen sinnvoll eingerichtet und begründet werden.
   bestandene und offene Prüfungen, ECTS pro Semester.
 - **Das Prüfungsamt** bestätigt oder löscht eingetragene Noten und legt neue Benutzer an.
   Jeder Benutzer erhält dabei automatisch einen API-Token.
-- **Module** lassen sich im Katalog suchen und neu anlegen.
+- **Module** lassen sich im Katalog suchen, neue Module legt das Prüfungsamt an.
 - Bedient wird GradeTrack über die **Weboberfläche** oder per **JSON-API**. Die Anmeldung
   läuft über eine Session (Login-Formular) oder über einen API-Token im Header `X-API-Token`.
 
@@ -42,16 +54,13 @@ DevSecOps-Maßnahmen sinnvoll eingerichtet und begründet werden.
 - **Passwörter und API-Tokens**,
 - die **personenbezogenen Daten** der Studierenden.
 
-Das ausführliche Schutzkonzept mit allen Nachweisen folgt in
-[`docs/schutzkonzept.md`](docs/schutzkonzept.md).
-
 
 ## Rollen
 
 | Rolle | Darf |
 |---|---|
-| `student` (Studierende/r) | eigene Noten eintragen und einsehen, Module suchen und anlegen |
-| `registrar` (Prüfungsamt) | alles wie `student`, zusätzlich Noten aller Studierenden sehen, bestätigen und löschen sowie Benutzer anlegen |
+| `student` (Studierende/r) | eigene Noten eintragen und einsehen, Module suchen |
+| `registrar` (Prüfungsamt) | alles wie `student`, zusätzlich Noten aller Studierenden sehen, bestätigen und löschen sowie Module und Benutzer anlegen |
 
 ![Rollen und Rechte](docs/img/02_rollen.excalidraw.svg)
 
@@ -68,6 +77,9 @@ Jede Anfrage durchläuft zwei Prüfungen: **Wer bist du?** (Authentifizierung) u
 **Was darfst du?** (Rolle). Erst danach greift die App auf die SQLite-Datenbank zu.
 
 ![Aufbau von GradeTrack](docs/img/01_aufbau.excalidraw.svg)
+
+Welche Prüfung an welcher Stelle greift und wo die Vertrauensgrenzen liegen, zeigt das
+[Datenflussdiagramm](docs/img/06_datenfluss.excalidraw.svg) im Schutzkonzept.
 
 ## Seiten und Endpunkte
 
@@ -93,7 +105,7 @@ Rolle, **rot** nur das Prüfungsamt.
 | GET | `/logout` | Abmeldung | angemeldet |
 | GET | `/` | Dashboard; Filter `semester`, `status`, `student_id`, `search`, `tab` | angemeldet |
 | POST | `/ui/grades/add` | Note eintragen | angemeldet |
-| POST | `/ui/modules/add` | Modul anlegen | angemeldet |
+| POST | `/ui/modules/add` | Modul anlegen | Prüfungsamt |
 | POST | `/ui/grades/{id}/approve` | Note bestätigen | Prüfungsamt |
 | POST | `/ui/grades/{id}/delete` | Note löschen | Prüfungsamt |
 | POST | `/ui/users/add` | Benutzer anlegen | Prüfungsamt |
@@ -105,7 +117,7 @@ Rolle, **rot** nur das Prüfungsamt.
 | GET | `/health` | Statusprüfung inkl. Datenbank (`200` ok, `503` gestört) | öffentlich |
 | POST | `/auth/login`, `/auth/logout` | An- und Abmeldung, liefert API-Token | öffentlich |
 | GET | `/modules` | Module suchen (`search`) | öffentlich |
-| POST | `/modules` | Modul anlegen | angemeldet |
+| POST | `/modules` | Modul anlegen | Prüfungsamt |
 | GET | `/grades` | Noten auflisten (`semester`, `student_id`, `status`, `sort`) | angemeldet |
 | POST | `/grades` | Note anlegen | angemeldet |
 | GET, PUT | `/grades/{id}` | Note lesen, ändern | angemeldet |
@@ -116,6 +128,24 @@ Rolle, **rot** nur das Prüfungsamt.
 | POST | `/users` | Benutzer anlegen | Prüfungsamt |
 
 </details>
+
+## Sicherheit
+
+GradeTrack startete absichtlich unsicher (Tag `baseline-vulnerable`). Jede Prüfung haben wir
+eingebaut, solange der Code noch unsicher war, und die Funde direkt behoben. Heute laufen auf
+`main` diese Prüfungen:
+
+| Prüfung | Werkzeuge | Wann |
+|---|---|---|
+| [Supply Chain](#supply-chain-prüfen) | `check-pinning.sh`, pip-audit, cyclonedx-py | jeder Pull Request, wöchentlich |
+| [Code Security](#code-security-prüfen) | Bandit, gitleaks, mypy | jeder Pull Request und vor jedem Commit |
+| [Anwendungstests](#tests-ausführen) | pytest | jeder Pull Request |
+| [Dynamicscan](#dynamicscan-dast) | OWASP ZAP | bei Bedarf |
+| [Updates](#automatische-updates-dependabot) | Dependabot | wöchentlich |
+
+Änderungen kommen nur per Pull Request mit Review nach `main`. Alle Prüfungen außer dem
+Dynamicscan sind dort Pflicht-Checks. Was jede Prüfung bei uns gefunden hat, welche Risiken bleiben und wo die Nachweise liegen, steht im
+[Schutzkonzept](docs/schutzkonzept.md).
 
 ---
 
@@ -320,9 +350,27 @@ Lokal ausführen:
 python -m pip install --require-hashes -r requirements-dev.txt
 pip-audit -r requirements.txt --require-hashes --disable-pip
 bash scripts/check-pinning.sh
-cyclonedx-py requirements requirements.txt --pyproject pyproject.toml --of JSON -o sbom.cdx.json
+cyclonedx-py requirements requirements.txt --pyproject pyproject.toml --of JSON \
+    --output-reproducible --validate -o sbom.cdx.json
 ```
 
+
+### Automatische Updates (Dependabot)
+
+[`dependabot.yml`](.github/dependabot.yml) prüft einmal pro Woche, ob es neuere Versionen gibt,
+und öffnet dafür Pull Requests:
+
+| Ökosystem | Was | Commit-Präfix |
+|---|---|---|
+| `pip` | `requirements.txt`, alle Updates in einem PR | `build(deps)` |
+| `github-actions` | Actions in `.github/workflows/`, alle Updates in einem PR | `ci(deps)` |
+| `docker` | Base-Image im `Dockerfile` | `build(deps)` |
+
+Bei Bedarf startet *Insights → Dependency graph → Dependabot → Check for updates* die Prüfung
+sofort. Jeder Dependabot-PR durchläuft alle Pflicht-Checks und braucht wie jeder andere PR ein
+Review. Updates, die wir bewusst nicht wollen, lehnen wir per Kommentar ab, z. B. den Wechsel auf
+Python 3.15 in [PR #8](https://github.com/ImVage/GradeTrack/pull/8)
+(`@dependabot ignore this minor version`), weil Lock-File und CI auf 3.14 abgestimmt sind.
 
 ### Code Security prüfen
 
@@ -362,39 +410,86 @@ mypy
 python -m pytest tests/test_fail_fast.py
 ```
 
+### Neue Eingabe hinzufügen
+
+Jede Eingabe von außen wird gegen ein Pydantic-Schema aus [`schemas.py`](schemas.py) geprüft,
+bevor die App sie verwendet: feste Wertebereiche, unbekannte Felder werden abgelehnt, JSON im
+Strict-Modus. Ungültiges beantwortet die App sofort mit `400` und nennt das Feld. Warum wir das
+so lösen und wo die Grenzen liegen, steht im [Schutzkonzept](docs/schutzkonzept.md#2-code-security-mind-1--vertiefung).
+
+Für einen neuen Endpunkt oder ein neues Feld:
+
+1. Schema in `schemas.py` anlegen oder erweitern, mit Typ und Grenzen (z. B. `Field(ge=1, le=30)`).
+2. Die Eingabe nur über `json_eingabe(Schema)` (JSON-Body) bzw. `parameter_eingabe(Schema, …)`
+   (Formular, URL-Parameter) einlesen und danach nur das zurückgegebene Objekt verwenden.
+3. Werte nur über `?`-Platzhalter an SQL übergeben, nie per f-String oder `+`.
+4. Ungültige Fälle in [`tests/test_fail_fast.py`](tests/test_fail_fast.py) ergänzen.
+
+### Tests ausführen
+
+Der Workflow [`dynamictest.yml`](.github/workflows/dynamictest.yml) führt bei jedem Push und
+Pull Request auf `main` alle Tests aus (Job *Anwendungstests*, Pflicht-Check). Das Ergebnis steht
+als Tabelle in der Zusammenfassung des Laufs, der JUnit-Bericht hängt als Artefakt `test-report`
+an.
+
+Lokal (ohne eigene Einstellungen, jeder Test bekommt eine eigene Datenbank):
+
+```bash
+python -m pip install --require-hashes -r requirements.txt -r requirements-dev.txt
+python -m pytest
+```
+
+Dass die Tests eine fehlerhafte Änderung erkennen und den Merge blockieren, zeigt der
+[Positivtest](docs/evidence/dynamisch_anwendungstests_positivtest.md).
+
+### Dynamicscan (DAST)
+
+Der Workflow [`dynamicscan.yml`](.github/workflows/dynamicscan.yml) greift die laufende App mit
+OWASP ZAP an. Er wird von Hand gestartet: *Actions → Dynamicscan → Run workflow*, Branch wählen.
+Ein Lauf dauert etwa 5 Minuten:
+
+1. Image mit `scripts/build.sh` bauen und mit Demo-Daten starten
+2. als Prüfungsamt anmelden, ZAP sendet den Token im Header `X-API-Token`
+3. Full Scan: Spider, danach aktive Angriffe (SQL-Injection, XSS, …)
+4. Jeder Fund ab Medium lässt den Lauf scheitern. Einzige Ausnahme ist *HTTP Only Site*, weil
+   HTTPS im Betrieb ein Reverse-Proxy übernimmt.
+
+Der Bericht steht in der Zusammenfassung des Laufs und hängt als Artefakt `zap-bericht` (HTML und
+Markdown) an. Der Bericht des letzten Laufs auf `main` liegt in
+[`docs/reports/dynamicscan.md`](docs/reports/dynamicscan.md). Dass der Scan echte Lücken
+erkennt, zeigen die Positivtests [SQL-Injection](docs/evidence/dynamisch_dast-sqli_positivtest.md)
+und [Cross Site Scripting](docs/evidence/dynamisch_dast-xss_positivtest.md).
+
 ---
 
 ## Projektstruktur
 
 ```
 GradeTrack/
-├── gradetrack.py        # Anwendung (Routen, Auth, Datenbankzugriff)
+├── gradetrack.py        # Anwendung (Routen, Auth, Datenbankzugriff, Logging)
+├── schemas.py           # Eingabeschemas (Pydantic) für Fail Fast
 ├── templates/           # HTML-Templates (Login, Dashboard)
-├── static/              # Bilder
-├── Dockerfile           # Container-Image (Base per Digest, Non-Root, gunicorn)
+├── static/              # CSS, JavaScript und Bilder
+├── Dockerfile           # Container-Image (Base per Digest, Non-Root, gunicorn, HEALTHCHECK)
 ├── .env.example         # Vorlage für Laufzeit-Einstellungen (.env nie committen)
 ├── requirements.in      # direkte Abhängigkeiten
 ├── requirements.txt     # Lock-File mit Versionen und Hashes (generiert)
-├── requirements-dev.*   # CI-Werkzeuge (pip-audit, cyclonedx-bom), mit Hashes
-├── pyproject.toml       # Projekt-Metadaten (Name/Version, u. a. für die SBOM)
-├── .github/workflows/   # CI: Supply Chain (Pinning, pip-audit, SBOM)
+├── requirements-dev.*   # Werkzeuge für Tests und CI, mit Hashes
+├── pyproject.toml       # Projekt-Metadaten und Konfiguration (pytest, Bandit, mypy)
+├── .pre-commit-config.yaml  # Prüfungen vor jedem Commit
+├── .gitleaks.toml       # eigene Regeln fürs Secret Scanning
+├── .github/
+│   ├── dependabot.yml   # automatische Updates
+│   └── workflows/       # Supply Chain, Code Security, Dynamictest, Dynamicscan
 ├── docs/
+│   ├── schutzkonzept.md # Schutzkonzept mit Nachweisen und Restrisiken
 │   ├── img/             # Diagramme (Excalidraw)
-│   └── evidence/        # Nachweise: Reports, Screenshots, CI-Läufe
-├── scripts/             # build.sh (Image bauen), check-pinning.sh
-└── tests/               # automatisierte Tests
+│   ├── evidence/        # Nachweise und Positivtests
+│   └── reports/         # Bericht des letzten Dynamicscan-Laufs
+├── scripts/             # build.sh, check-pinning.sh, healthcheck.py
+└── tests/               # Anwendungstests (pytest)
 ```
 
 Die Diagramme in `docs/img/` sind `.excalidraw.svg`-Dateien. Sie werden als Bild angezeigt
 und lassen sich in [excalidraw.com](https://excalidraw.com) direkt öffnen und weiter
 bearbeiten (*Menü → Öffnen*), denn die Szene ist in der SVG eingebettet.
-
-## Mitarbeiten
-
-- `main` ist der stabile, abgesicherte Stand - enforced durch Ruleset. Änderungen kommen nur per **Pull Request**.
-- `vulnerable` friert den unsicheren Ausgangsstand für Positivtests ein und wird **nie**
-  gemergt.
-- Commit-Nachrichten folgen [Conventional Commits](https://www.conventionalcommits.org/de/),
-  z. B. `fix: SQL-Injection in /grades behoben` oder `docs: Schutzkonzept Feld 2`.
-
----
