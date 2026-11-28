@@ -51,8 +51,9 @@ statt des Flask-Entwicklungsservers.
 
 Die Vertiefung (automatisches Veröffentlichen in eine Registry) haben wir nicht umgesetzt.
 
-**Ausblick:** Ein Workflow, der bei jedem Merge auf `main` das Image baut und mit Commit-Tag in
-der GitHub Container Registry veröffentlicht, würde die Vertiefung erfüllen.
+**Ausblick:** Bisher baut jeder das Image selbst. Würde ein Workflow es bei jedem Merge auf
+`main` bauen und in eine Registry legen, liefe im Betrieb genau das Image, das auch gescannt
+wurde, und ein fehlerhafter Stand ließe sich per Tag sofort zurückrollen.
 
 ---
 
@@ -147,10 +148,10 @@ des Reviews.
 | Interne Fehlerdetails gelangen nicht zum Nutzer | Die App selbst spricht nur HTTP, HTTPS muss ein Reverse-Proxy übernehmen |
 | Typfehler fallen vor dem Merge auf | Flask-WTF liefert keine Typinformationen und ist für mypy ausgenommen |
 
-**Ausblick:** Semgrep oder CodeQL zusätzlich zu Bandit. Beide verfolgen, ob Benutzereingaben in
-eine SQL-Abfrage fließen, und können so auch zusammengesetzte Abfragen erkennen, die Bandit
-übersieht. Außerdem Rate Limiting beim Login (z. B. Flask-Limiter) und Logout per POST statt
-GET, damit eine fremde Seite niemanden abmelden kann.
+**Ausblick:** Die größte Lücke ist, dass Bandit zusammengesetzte SQL-Abfragen übersieht.
+Semgrep oder CodeQL verfolgen, ob Benutzereingaben in eine Abfrage fließen, und können so auch
+diese Fehlerklasse erkennen. Beim Login kann ein Angreifer heute beliebig oft raten, ein
+Limit pro IP und Benutzer (z. B. mit Flask-Limiter) würde das unterbinden.
 
 ---
 
@@ -224,8 +225,10 @@ Bestätigung (lokaler Lauf):
 {"time": "2026-11-28T19:15:39.316+00:00", "level": "INFO", "event": "grade_approved", "user_id": 1, "grade_id": 3}
 ```
 
-**Ausblick:** Weil jede Anfrage mit Status als JSON-Zeile vorliegt, ließen sich Verfügbarkeit und
-Fehlerquote mit einem kleinen Skript direkt aus den Logs berechnen (Vertiefung).
+**Ausblick:** Die Logs werden geschrieben, aber noch von niemandem ausgewertet. Häufen sich
+`login_failed` für einen Benutzer oder steigt der Anteil an `internal_error`, fällt das heute
+nicht auf. Weil jede Zeile JSON ist, reicht dafür schon ein kleines Skript oder ein Alarm im
+Log-System.
 
 ---
 
@@ -305,9 +308,10 @@ erwartbar und deshalb ausgenommen.
 | Fehler bei unerwarteten Eingaben (z. B. Integer Overflow) fallen auf | Der Scan läuft nur als Prüfungsamt, Zugriffe als Student prüfen nur die Tests |
 | Regressionen nach Änderungen fallen vor dem Merge auf | Der Scan läuft nicht automatisch bei jedem PR |
 
-**Ausblick:** Rollentests auch für die Weboberfläche (`/ui/grades/<id>/approve`,
-`/ui/grades/<id>/delete`, `/ui/users/add`) und ein API-Scan mit OpenAPI-Beschreibung, damit ZAP
-alle JSON-Endpunkte kennt und nicht nur die, die der Spider findet.
+**Ausblick:** Naheliegend sind Rollentests für die Weboberfläche (`/ui/grades/<id>/approve`,
+`/ui/grades/<id>/delete`, `/ui/users/add`). Die Rechteprüfung ist dort im Code vorhanden, aber
+kein Test würde merken, wenn sie wegfällt. Außerdem kennt ZAP nur die Endpunkte, die der Spider findet. Mit einer
+OpenAPI-Beschreibung würde er alle JSON-Endpunkte gezielt angreifen.
 
 ---
 
