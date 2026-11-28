@@ -30,6 +30,7 @@ try:
     from flask_wtf.csrf import CSRFProtect
     from pydantic import BaseModel, ValidationError
     from werkzeug.exceptions import HTTPException, UnsupportedMediaType
+    from werkzeug.routing import IntegerConverter, Map
     from werkzeug.security import check_password_hash, generate_password_hash
 except ImportError:
     print(
@@ -163,6 +164,14 @@ app.config.update(
     SESSION_COOKIE_SAMESITE="Lax",
 )
 csrf = CSRFProtect(app)
+
+
+class IdConverter(IntegerConverter):
+    def __init__(self, url_map: Map) -> None:
+        super().__init__(url_map, min=1, max=schemas.MAX_ID)
+
+
+app.url_map.converters["id"] = IdConverter
 
 
 def ohne_csrf(view: View) -> View:
@@ -669,7 +678,7 @@ def ui_add_grade() -> ResponseReturnValue:
     return redirect(url_for("dashboard", tab="overview"))
 
 
-@app.post("/ui/grades/<int:grade_id>/approve")
+@app.post("/ui/grades/<id:grade_id>/approve")
 def ui_approve_grade(grade_id: int) -> ResponseReturnValue:
     user = load_user()
     if not user or user["role"] != "registrar":
@@ -686,7 +695,7 @@ def ui_approve_grade(grade_id: int) -> ResponseReturnValue:
     return redirect(url_for("dashboard"))
 
 
-@app.post("/ui/grades/<int:grade_id>/delete")
+@app.post("/ui/grades/<id:grade_id>/delete")
 def ui_delete_grade(grade_id: int) -> ResponseReturnValue:
     user = load_user()
     if not user or user["role"] != "registrar":
@@ -860,7 +869,7 @@ def list_grades() -> ResponseReturnValue:
     return jsonify([dict(r) for r in rows])
 
 
-@app.get("/grades/<int:grade_id>")
+@app.get("/grades/<id:grade_id>")
 @login_required
 def get_grade(grade_id: int) -> ResponseReturnValue:
     note = sichtbare_note(grade_id, g.user)
@@ -899,7 +908,7 @@ def create_grade() -> ResponseReturnValue:
     return jsonify(dict(row)), 201
 
 
-@app.put("/grades/<int:grade_id>")
+@app.put("/grades/<id:grade_id>")
 @ohne_csrf
 @login_required
 def update_grade(grade_id: int) -> ResponseReturnValue:
@@ -936,7 +945,7 @@ def update_grade(grade_id: int) -> ResponseReturnValue:
     return jsonify(dict(row))
 
 
-@app.post("/grades/<int:grade_id>/approve")
+@app.post("/grades/<id:grade_id>/approve")
 @ohne_csrf
 @registrar_required
 def approve_grade(grade_id: int) -> ResponseReturnValue:
@@ -952,7 +961,7 @@ def approve_grade(grade_id: int) -> ResponseReturnValue:
     return jsonify({"message": f"Note {grade_id} bestätigt"})
 
 
-@app.delete("/grades/<int:grade_id>")
+@app.delete("/grades/<id:grade_id>")
 @ohne_csrf
 @registrar_required
 def delete_grade(grade_id: int) -> ResponseReturnValue:
