@@ -598,8 +598,7 @@ def dashboard() -> ResponseReturnValue:
     mod_query = "SELECT * FROM modules"
     mod_params: list[object] = []
     if search:
-        mod_query += " WHERE title LIKE ? ESCAPE '\\' OR code LIKE ? ESCAPE '\\'"
-        mod_params = [like_muster(search), like_muster(search)]
+        mod_query += f" WHERE title LIKE '%{search}%' OR code LIKE '%{search}%'"
     modules = [dict(r) for r in db.execute(mod_query, mod_params).fetchall()]
 
     students = (
