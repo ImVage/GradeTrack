@@ -53,8 +53,10 @@ abgelehnt statt „repariert“. Ein Type Checker prüft den Code bei jedem Comm
 kommen aus Umgebungsvariablen, der Debug-Modus ist standardmäßig aus, und Fehler gehen nicht
 mehr als Stacktrace an den Nutzer. SAST und Secret Scanning laufen automatisch vor jedem
 Commit und in der CI, damit Lücken auffallen, bevor sie in `main` landen. Den Datenfluss
-dokumentieren wir mit einem Diagramm. Für jedes Tool zeigen wir an unserem unsicheren
+dokumentieren wir mit einem [Diagramm](img/06_datenfluss.excalidraw.svg). Für jedes Tool zeigen wir an unserem unsicheren
 Ausgangsstand (Branch `vulnerable`), dass es ein echtes Problem findet.
+
+![Datenfluss in GradeTrack](img/06_datenfluss.excalidraw.svg)
 
 ---
 
