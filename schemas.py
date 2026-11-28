@@ -21,6 +21,8 @@ Ects = Annotated[int, Field(ge=1, le=30)]
 Semester = Annotated[int, Field(ge=1, le=8)]
 Versuch = Annotated[int, Field(ge=1, le=3)]
 Kommentar = Annotated[str, StringConstraints(max_length=500)]
+MAX_ID = 2**63 - 1
+Id = Annotated[int, Field(ge=1, le=MAX_ID)]
 Status = Literal["pending", "approved"]
 Rolle = Literal["student", "registrar"]
 Sortierung = Literal["id", "semester", "grade", "module_code", "exam_date", "status"]
@@ -51,7 +53,7 @@ class NoteNeu(Eingabe):
     attempt: Versuch = 1
     comment: Kommentar = ""
     # Nur das Prüfungsamt darf eine Note für jemand anderen eintragen (Prüfung in der App).
-    student_id: Annotated[int, Field(ge=1)] | None = None
+    student_id: Id | None = None
 
     _datum = field_validator("exam_date")(pruefe_datum)
 
@@ -77,14 +79,14 @@ class NoteAenderung(Eingabe):
 
 class NotenFilter(Eingabe):
     semester: Semester | None = None
-    student_id: Annotated[int, Field(ge=1)] | None = None
+    student_id: Id | None = None
     status: Status | None = None
     sort: Sortierung = "id"
 
 
 class StatistikFilter(Eingabe):
     semester: Semester | None = None
-    student_id: Annotated[int, Field(ge=1)] | None = None
+    student_id: Id | None = None
 
 
 class ModulNeu(Eingabe):
@@ -108,6 +110,6 @@ class BenutzerNeu(Eingabe):
 class DashboardFilter(Eingabe):
     semester: Semester | None = None
     status: Status | None = None
-    student_id: Annotated[int, Field(ge=1)] | None = None
+    student_id: Id | None = None
     search: Annotated[str, StringConstraints(max_length=50)] | None = None
     tab: Literal["overview", "add", "modules", "users"] = "overview"
