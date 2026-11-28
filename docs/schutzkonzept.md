@@ -51,6 +51,9 @@ statt des Flask-Entwicklungsservers.
 
 Die Vertiefung (automatisches Veröffentlichen in eine Registry) haben wir nicht umgesetzt.
 
+**Ausblick:** Ein Workflow, der bei jedem Merge auf `main` das Image baut und mit Commit-Tag in
+der GitHub Container Registry veröffentlicht, würde die Vertiefung erfüllen.
+
 ---
 
 ## 2. Code Security (mind. 1) – Vertiefung
@@ -144,6 +147,11 @@ des Reviews.
 | Interne Fehlerdetails gelangen nicht zum Nutzer | Die App selbst spricht nur HTTP, HTTPS muss ein Reverse-Proxy übernehmen |
 | Typfehler fallen vor dem Merge auf | Flask-WTF liefert keine Typinformationen und ist für mypy ausgenommen |
 
+**Ausblick:** Semgrep oder CodeQL zusätzlich zu Bandit. Beide verfolgen, ob Benutzereingaben in
+eine SQL-Abfrage fließen, und können so auch zusammengesetzte Abfragen erkennen, die Bandit
+übersieht. Außerdem Rate Limiting beim Login (z. B. Flask-Limiter) und Logout per POST statt
+GET, damit eine fremde Seite niemanden abmelden kann.
+
 ---
 
 ## 3. Build & Supply Chain (mind. 2)
@@ -215,6 +223,9 @@ Bestätigung (lokaler Lauf):
 {"time": "2026-11-28T19:15:39.315+00:00", "level": "INFO", "event": "request", "method": "POST", "path": "/grades", "status": 400, "user_id": 1}
 {"time": "2026-11-28T19:15:39.316+00:00", "level": "INFO", "event": "grade_approved", "user_id": 1, "grade_id": 3}
 ```
+
+**Ausblick:** Weil jede Anfrage mit Status als JSON-Zeile vorliegt, ließen sich Verfügbarkeit und
+Fehlerquote mit einem kleinen Skript direkt aus den Logs berechnen (Vertiefung).
 
 ---
 
@@ -294,6 +305,10 @@ erwartbar und deshalb ausgenommen.
 | Fehler bei unerwarteten Eingaben (z. B. Integer Overflow) fallen auf | Der Scan läuft nur als Prüfungsamt, Zugriffe als Student prüfen nur die Tests |
 | Regressionen nach Änderungen fallen vor dem Merge auf | Der Scan läuft nicht automatisch bei jedem PR |
 
+**Ausblick:** Rollentests auch für die Weboberfläche (`/ui/grades/<id>/approve`,
+`/ui/grades/<id>/delete`, `/ui/users/add`) und ein API-Scan mit OpenAPI-Beschreibung, damit ZAP
+alle JSON-Endpunkte kennt und nicht nur die, die der Spider findet.
+
 ---
 
 ## Warum diese zwei Vertiefungen
@@ -303,15 +318,3 @@ Quellcode, bevor die App läuft. Dynamisches Testing greift die laufende App an 
 von außen tatsächlich ausnutzbar ist. Dass beides nötig ist, hat sich in diesem Projekt gezeigt:
 Bandit übersieht die SQL-Injection auf `test/dast-sqli`, ZAP findet sie. Umgekehrt erkennt ZAP
 keine hartkodierten Secrets, gitleaks schon.
-
-## Was als Nächstes sinnvoll wäre
-
-- **Rollentests für die Weboberfläche** (`/ui/grades/<id>/approve`, `/ui/grades/<id>/delete`,
-  `/ui/users/add`), damit dort dasselbe gilt wie für die API.
-- **Semgrep oder CodeQL zusätzlich zu Bandit:** Beide verfolgen den Datenfluss und würden die
-  per `+=` zusammengesetzte Abfrage erkennen.
-- **Rate Limiting beim Login**, z. B. mit Flask-Limiter.
-- **Logout per POST**, damit eine fremde Seite niemanden abmelden kann.
-- **Log-Auswertung** für Verfügbarkeit und Fehlerquote aus den vorhandenen JSON-Logs
-  (Vertiefung Feld 4).
-- **API-Scan mit OpenAPI-Beschreibung**, damit ZAP alle JSON-Endpunkte kennt.
