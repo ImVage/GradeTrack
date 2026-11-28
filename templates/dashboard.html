@@ -375,7 +375,7 @@
             <h2>Hinterlegte Module ({{ modules|length }})</h2>
             <div class="head-actions">
               {% if filters.search %}
-                <span class="card-pill">Suche: {{ filters.search }}</span>
+                <span class="card-pill">Suche: {{ filters.search|safe }}</span>
                 <a href="/?tab=modules" class="card-pill reset">✕ Reset</a>
               {% endif %}
             </div>
