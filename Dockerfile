@@ -2,7 +2,7 @@
 #
 # Base-Image per Digest gepinnt: Der Tag nennt die Version für Menschen,
 # der Digest legt das Image unveränderlich fest (scripts/check-pinning.sh prüft das).
-FROM python:3.14.10-slim-trixie@sha256:22eafb370920ad8b429e0aec3fff433e0669968519f5d60469d83729c138b28b
+FROM python:3.14.11-slim-trixie@sha256:03d49e06b761277805c529646a538515c22d7b1e2240fc62b704b0e027a2ae2e
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
